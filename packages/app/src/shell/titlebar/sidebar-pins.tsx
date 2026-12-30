@@ -217,8 +217,6 @@ export function createPinnedSessions(input: {
     if (index !== -1) tabs.closeTab(index)
   }
 
-  const rowRefs = new Map<string, HTMLDivElement>()
-
   const content = (
     <Show when={items().length > 0}>
       <div role="group" aria-labelledby="sidebar-organize-pinned" class="flex shrink-0 flex-col gap-1 pb-3">
@@ -253,8 +251,6 @@ export function createPinnedSessions(input: {
               {(item, index) => {
                 const key = item().key
 
-                onCleanup(() => rowRefs.delete(key))
-
                 return (
                   <PinnedSessionRow
                     item={item()}
@@ -262,8 +258,6 @@ export function createPinnedSessions(input: {
                     pins={input.pins}
                     open={!!openTab(item())}
                     active={active(item())}
-                    shortcut={index() < 9 ? index() + 1 : undefined}
-                    ref={(element) => rowRefs.set(key, element)}
                     onUnreadChange={(value) => setUnread(key, value)}
                     onOpen={() => open(item())}
                     onClose={() => close(item())}
@@ -285,14 +279,12 @@ export function createPinnedSessions(input: {
       content,
       keys: items().map((item) => item.key),
       unread: (key) => !!unread[key],
-      navigate: (key, reveal) => {
+      navigate: (key) => {
         const item = items().find((entry) => entry.key === key)
 
         if (!item) return
 
         open(item)
-
-        if (reveal) rowRefs.get(key)?.scrollIntoView({ behavior: "instant", block: "nearest" })
       },
     }),
   }
@@ -315,8 +307,6 @@ function PinnedSessionRow(props: {
   pins: SessionPins
   open: boolean
   active: boolean
-  shortcut: number | undefined
-  ref: (element: HTMLDivElement) => void
   onUnreadChange: (unread: boolean) => void
   onOpen: () => void
   onClose: () => void
@@ -441,7 +431,6 @@ function PinnedSessionRow(props: {
       class="relative flex w-full shrink-0"
     >
       <TabNavItem
-        ref={props.ref}
         href={tabHref({ type: "session", server: props.item.server, sessionId: props.item.session.id })}
         server={props.item.server}
         session={props.item.session}
@@ -450,7 +439,6 @@ function PinnedSessionRow(props: {
         unread={unread()}
         attention={status.attention()}
         loading={status.loading()}
-        shortcut={props.shortcut}
         onNavigate={props.onOpen}
         active={props.active}
         dragging={sortable.isDragSource()}

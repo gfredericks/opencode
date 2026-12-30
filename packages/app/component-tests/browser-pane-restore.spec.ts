@@ -179,7 +179,7 @@ story.beforeEach(async ({ mount, page }) => {
             when: (event: Event) => inSide(event),
             onSelect: props.reopenSide,
           },
-          { id: "tab.2", title: "", keybind: "mod+2", hidden: true, onSelect: props.switchSession },
+          { id: "tab.next", title: "", keybind: "ctrl+tab", hidden: true, onSelect: props.switchSession },
           ...closed.sideTabShortcuts({
             keys: () => props.side()?.keys() ?? [],
             active: () => props.side()?.active(),
@@ -663,7 +663,7 @@ story("reopens a closed browser tab with ⌘⇧T after the side panel and a sess
   await expect(opens).toHaveText("1")
 })
 
-story("selects side tabs with ⌘1–9 and ⇧⌘[ ] inside the side panel and session tabs elsewhere", async ({ page }) => {
+story("selects side tabs with ⌘1–9 and ⇧⌘[ ] inside the side panel and cycles sessions elsewhere", async ({ page }) => {
   const root = page.getByTestId("browser-region-fixture")
   const mod = (await page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.platform))) ? "Meta" : "Control"
   const outside = root.getByRole("button", { name: "Beta", exact: true })
@@ -694,6 +694,8 @@ story("selects side tabs with ⌘1–9 and ⇧⌘[ ] inside the side panel and s
 
   await outside.focus()
   await outside.press(`${mod}+2`)
+  await expect(root.getByTestId("session-switches")).toHaveText("0")
+  await outside.press("Control+Tab")
   await expect(root.getByTestId("session-switches")).toHaveText("1")
   await expect(selected).toHaveText(/^browser:/)
 })

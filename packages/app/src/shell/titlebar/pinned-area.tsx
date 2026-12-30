@@ -221,8 +221,8 @@ export const { use: usePins, provider: PinsProvider } = createSimpleContext({
 })
 
 /**
- * Feeds the tab strip so pinned sessions share the ⌘1–9 numbers with the tabs after them. Side tabs render the pinned
- * area inside the strip's scroll; top tabs keep it outside, fixed while the tabs scroll (see `PinnedArea`).
+ * Feeds the tab strip so pinned sessions share navigation with the tabs after them. Side tabs render the pinned area
+ * inside the strip's scroll; top tabs keep it outside, fixed while the tabs scroll (see `PinnedArea`).
  */
 export function createPinnedLeading(orientation: Orientation): () => TabStripLeading | undefined {
   const pins = usePins()
@@ -522,12 +522,6 @@ function PinnedSession(props: { pin: PinRef; orientation: Orientation; grouped?:
     syncInactiveSession(ctx, props.pin.sessionId)
   })
 
-  const shortcut = () => {
-    const index = pins.keys().indexOf(key())
-
-    return index !== -1 && index < 9 ? index + 1 : undefined
-  }
-
   const menu = (rename: () => void): JSX.Element => (
     <>
       <PinMenuItems pin={props.pin} />
@@ -554,7 +548,6 @@ function PinnedSession(props: { pin: PinRef; orientation: Orientation; grouped?:
         unread={unread()}
         attention={status.attention()}
         loading={status.loading()}
-        shortcut={shortcut()}
         onNavigate={() => pins.open(props.pin)}
         active={pins.isCurrent(props.pin)}
         orientation={props.orientation}

@@ -456,26 +456,39 @@ for (const tabLayout of ["horizontal", "vertical"] as const) {
   })
 }
 
-test("keyboard navigation and numbered shortcuts follow the visible tab order and skip unresolved tabs", async ({
+test("keyboard navigation skips unresolved tabs and leaves numbered shortcuts to the browser", async ({
   page,
 }) => {
-  await mockWorkspace(page, { name: "Tabs", sessions: [a, c], seed: { tabs: [a.id, "ses_tab_unresolved", c.id] } })
+  await mockWorkspace(page, {
+    name: "Tabs",
+    sessions: [a, b, c],
+    seed: { tabs: [a.id, "ses_tab_unresolved", b.id, c.id] },
+  })
   await page.route(
     (url) => url.pathname === "/api/session/ses_tab_unresolved",
     () => new Promise(() => {}),
   )
   await page.goto(sessionHref(a.id))
-  await expect(page.locator("[data-titlebar-tab-slot]:visible")).toHaveCount(2)
+  await expect(page.locator("[data-titlebar-tab-slot]:visible")).toHaveCount(3)
   await expect(page.locator(`[data-titlebar-tab-slot]:has(a[href="${sessionHref(c.id)}"])`)).toBeVisible()
 
   await page.keyboard.press("Control+Alt+ArrowRight")
 
-  await expectPath(page, sessionHref(c.id))
+  await expectPath(page, sessionHref(b.id))
 
-  await page.keyboard.press("ControlOrMeta+1")
+  await page.evaluate(() => {
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "3" || (!event.ctrlKey && !event.metaKey)) return
+
+      document.documentElement.dataset.numberShortcutPrevented = String(event.defaultPrevented)
+    })
+  })
+  await page.keyboard.press("ControlOrMeta+3")
+  await expect(page.locator("html")).toHaveAttribute("data-number-shortcut-prevented", "false")
+  await expectPath(page, sessionHref(b.id))
+
+  await page.keyboard.press("Control+Alt+ArrowLeft")
   await expectPath(page, sessionHref(a.id))
-  await page.keyboard.press("ControlOrMeta+2")
-  await expectPath(page, sessionHref(c.id))
 })
 
 test("⌘⇧S archives the open session and moves to the next tab", async ({ page }) => {
@@ -536,16 +549,16 @@ for (const row of [
     backToB: clickTab,
   },
   {
-    navigation: "numbered",
+    navigation: "keyboard from titlebar",
     // Pressed in a titlebar control, which stays mounted and keeps focus while the destination composer mounts.
     toB: async (page: Page) => {
       const home = page.locator('[data-slot="titlebar-v2"]').getByRole("button", { name: "Home", exact: true })
       await home.focus()
       await expect(home).toBeFocused()
-      await page.keyboard.press("ControlOrMeta+2")
+      await page.keyboard.press("Control+Alt+ArrowRight")
     },
-    toA: press("ControlOrMeta+1"),
-    backToB: press("ControlOrMeta+2"),
+    toA: press("Control+Alt+ArrowLeft"),
+    backToB: press("Control+Alt+ArrowRight"),
   },
 ]) {
   test(`switching session tabs restores the caret and pastes into the destination draft (${row.navigation})`, async ({
@@ -1776,6 +1789,12 @@ test("tab shortcuts cycle side-panel tabs when the side panel is focused with mu
 
   // Focus inside the side panel cycles the drawn side-panel tabs and keeps focus inside the side panel.
   await panel.getByText("contents:README.md", { exact: true }).click()
+  await page.keyboard.press("ControlOrMeta+1")
+  await expect(reviewTab).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("ControlOrMeta+2")
+  await expect(fileTab).toHaveAttribute("aria-selected", "true")
+  await expectPath(page, sessionHref(alpha.id))
+
   await page.keyboard.press("Control+Tab")
   await expect(reviewTab).toHaveAttribute("aria-selected", "true")
   await expectPath(page, sessionHref(alpha.id))
